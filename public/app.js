@@ -10,6 +10,12 @@ function showTab(tabId) {
     loadClassesDropdowns();
     loadExamsDropdowns();
   }
+
+  if (tabId === 'tab-gestao') {
+    loadManagementClasses();
+    loadManagementClassesDropdown();
+    loadManagementExams();
+  }
 }
 
 // Inicialização
@@ -23,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Renderizar Grade de Respostas do Gabarito Oficial
+// Renderizar Grade de Gabarito
 function renderAnswerKeyInputs(count) {
   const container = document.getElementById('answerKeyInputs');
   container.innerHTML = '';
@@ -44,7 +50,9 @@ function renderAnswerKeyInputs(count) {
   }
 }
 
-// 1. Turmas e Alunos
+// ==========================================
+// TURMAS E ALUNOS (CADASTRO)
+// ==========================================
 async function addClass() {
   const name = document.getElementById('className').value;
   const year = document.getElementById('classYear').value;
@@ -78,43 +86,18 @@ async function addStudent() {
   loadStudents(classId);
 }
 
-async function deleteClass() {
-  const select = document.getElementById('selectClassStudent');
-  const classId = select.value;
-  const className = select.options[select.selectedIndex]?.text || 'esta turma';
-  if (!classId) return alert('Selecione uma turma para excluir');
-  if (!confirm(`Deseja excluir ${className}? Os alunos e avaliações vinculados também serão removidos.`)) return;
-
-  try {
-    const res = await fetch(`/api/classes/${classId}`, { method: 'DELETE' });
-    if (!res.ok) {
-      const error = await res.json().catch(() => ({}));
-      return alert(error.error || 'Não foi possível excluir a turma');
-    }
-  } catch (error) {
-    alert('Não foi possível conectar ao servidor. Reinicie o servidor e tente novamente.');
-    return;
-  }
-
-  await loadClasses();
-  loadExams();
-}
-
 async function loadClasses() {
   const res = await fetch('/api/classes');
   const classes = await res.json();
   
   const selectStudent = document.getElementById('selectClassStudent');
   selectStudent.innerHTML = classes.map(c => `<option value="${c.id}">${c.name} (${c.year})</option>`).join('');
-  if (classes.length > 0) {
-    loadStudents(classes[0].id);
-  } else {
-    document.getElementById('studentsListTable').innerHTML = '<p class="text-muted">Nenhuma turma cadastrada.</p>';
-  }
+  if (classes.length > 0) loadStudents(classes[0].id);
   loadClassesDropdowns();
 }
 
 async function loadStudents(classId) {
+  if (!classId) return;
   const res = await fetch(`/api/classes/${classId}/students`);
   const students = await res.json();
   const container = document.getElementById('studentsListTable');
@@ -135,7 +118,9 @@ function loadClassesDropdowns() {
   });
 }
 
-// 2. Avaliações
+// ==========================================
+// AVALIAÇÕES
+// ==========================================
 async function createExam() {
   const title = document.getElementById('examTitle').value;
   const classId = document.getElementById('selectClassExam').value;
@@ -185,7 +170,9 @@ function loadExamsDropdowns() {
   });
 }
 
-// 3. Correção
+// ==========================================
+// CORREÇÃO OMR
+// ==========================================
 async function scanSheet() {
   const examId = document.getElementById('selectExamGrading').value;
   const fileInput = document.getElementById('sheetFile');
@@ -219,7 +206,9 @@ async function scanSheet() {
   `;
 }
 
-// 4. Relatórios & Exportação
+// ==========================================
+// RELATÓRIOS & EXPORTAÇÃO
+// ==========================================
 async function loadExamReport() {
   const examId = document.getElementById('selectExamReport').value;
   if (!examId) return;
@@ -262,4 +251,172 @@ function exportExcel() {
 function exportCSV() {
   const examId = document.getElementById('selectExamReport').value;
   window.open(`/api/exams/${examId}/export-csv`, '_blank');
+}
+
+// ==========================================
+// ABA 5: GESTÃO DE DADOS (CRUD)
+// ==========================================
+
+// 1. Gerenciar Turmas
+async function loadManagementClasses() {
+  const res = await fetch('/api/classes');
+  const classes = await res.json();
+
+  const container = document.getElementById('managementClassesTable');
+  container.innerHTML = `
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Nome da Turma</th>
+          <th>Ano / Descrição</th>
+          <th style="width: 160px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${classes.map(c => `
+          <tr>
+            <td><b>${c.name}</b></td>
+            <td>${c.year}</td>
+            <td>
+              <button class="btn btn-sm btn-secondary" onclick="editClass(${c.id}, '${c.name}', '${c.year}')"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-sm btn-danger" onclick="deleteClass(${c.id})"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function editClass(id, currentName, currentYear) {
+  const newName = prompt('Novo nome da turma:', currentName);
+  if (!newName) return;
+  const newYear = prompt('Novo ano / descrição:', currentYear);
+
+  await fetch(`/api/classes/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: newName, year: newYear })
+  });
+
+  loadManagementClasses();
+  loadClasses();
+}
+
+async function deleteClass(id) {
+  if (!confirm('Tem certeza que deseja excluir esta turma? Todos os alunos associados também serão removidos.')) return;
+
+  await fetch(`/api/classes/${id}`, { method: 'DELETE' });
+  loadManagementClasses();
+  loadClasses();
+}
+
+// 2. Gerenciar Alunos
+async function loadManagementClassesDropdown() {
+  const res = await fetch('/api/classes');
+  const classes = await res.json();
+
+  const select = document.getElementById('filterClassManagement');
+  select.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  if (classes.length > 0) {
+    loadManagementStudents(classes[0].id);
+  } else {
+    document.getElementById('managementStudentsTable').innerHTML = '<p class="text-muted mt-2">Nenhuma turma cadastrada.</p>';
+  }
+}
+
+async function loadManagementStudents(classId) {
+  if (!classId) return;
+  const res = await fetch(`/api/classes/${classId}/students`);
+  const students = await res.json();
+
+  const container = document.getElementById('managementStudentsTable');
+  container.innerHTML = `
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Matrícula</th>
+          <th>Nome Completo</th>
+          <th style="width: 160px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${students.map(s => `
+          <tr>
+            <td><b>${s.enrollment}</b></td>
+            <td>${s.name}</td>
+            <td>
+              <button class="btn btn-sm btn-secondary" onclick="editStudent(${s.id}, '${s.name}', '${s.enrollment}', ${s.classId})"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-sm btn-danger" onclick="deleteStudent(${s.id}, ${s.classId})"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function editStudent(id, currentName, currentEnrollment, classId) {
+  const newName = prompt('Novo nome do aluno:', currentName);
+  if (!newName) return;
+  const newEnrollment = prompt('Nova matrícula:', currentEnrollment);
+  if (!newEnrollment) return;
+
+  await fetch(`/api/students/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: newName, enrollment: newEnrollment })
+  });
+
+  loadManagementStudents(classId);
+}
+
+async function deleteStudent(id, classId) {
+  if (!confirm('Deseja excluir este aluno?')) return;
+
+  await fetch(`/api/students/${id}`, { method: 'DELETE' });
+  loadManagementStudents(classId);
+}
+
+// 3. Gerenciar Avaliações
+async function loadManagementExams() {
+  const res = await fetch('/api/exams');
+  const exams = await res.json();
+
+  const container = document.getElementById('managementExamsTable');
+  container.innerHTML = `
+    <table class="table-custom">
+      <thead>
+        <tr>
+          <th>Título da Avaliação</th>
+          <th>Turma</th>
+          <th>Modelo</th>
+          <th>Questões</th>
+          <th style="width: 120px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${exams.map(e => `
+          <tr>
+            <td><b>${e.title}</b></td>
+            <td>${e.className}</td>
+            <td><span class="badge badge-success">Mod. ${e.model}</span></td>
+            <td>${e.questionsCount}</td>
+            <td>
+              <button class="btn btn-sm btn-danger" onclick="deleteExam(${e.id})"><i class="fa-solid fa-trash"></i> Excluir</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function deleteExam(id) {
+  if (!confirm('Tem certeza que deseja excluir esta avaliação e todas as suas correções salvas?')) return;
+
+  await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+  loadManagementExams();
+  loadExams();
 }

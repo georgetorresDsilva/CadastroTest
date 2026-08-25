@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Avaliações & Correção </title>
+  <title>Sistema de Avaliações & Correção OMR</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
   <header>
     <div class="header-container">
-      <h1><i class="fa-solid fa-graduation-cap"></i> Minha Grade - Gestão Docente</h1>
-      <p>By: George Torres Portugal | Sistema de Correção OMR</p>
+      <h1><i class="fa-solid fa-graduation-cap"></i> GradePen - Gestão Docente</h1>
+      <p>Centro Educa Mais Ana Isabel Tavares | Sistema de Correção OMR</p>
     </div>
   </header>
 
@@ -19,9 +19,10 @@
     <!-- Abas de Navegação -->
     <nav class="nav-tabs">
       <button class="tab-btn active" onclick="showTab('tab-turmas')"><i class="fa-solid fa-users"></i> Turmas & Alunos</button>
-      <button class="tab-btn" onclick="showTab('tab-avaliacoes')"><i class="fa-solid fa-file-lines"></i> Criar Avaliação & Gabaritos</button>
+      <button class="tab-btn" onclick="showTab('tab-avaliacoes')"><i class="fa-solid fa-file-lines"></i> Criar Avaliação</button>
       <button class="tab-btn" onclick="showTab('tab-correcao')"><i class="fa-solid fa-camera"></i> Correção de Provas</button>
       <button class="tab-btn" onclick="showTab('tab-relatorios')"><i class="fa-solid fa-file-excel"></i> Relatórios & Exportação</button>
+      <button class="tab-btn" onclick="showTab('tab-gestao')"><i class="fa-solid fa-database"></i> Gestão de Dados</button>
     </nav>
 
     <!-- ABA 1: Turmas e Alunos -->
@@ -38,8 +39,7 @@
       <div class="card">
         <h2>Adicionar Aluno à Turma</h2>
         <div class="form-row">
-          <select id="selectClassStudent"></select>
-          <button class="btn btn-danger" onclick="deleteClass()"><i class="fa-solid fa-trash"></i> Excluir Turma</button>
+          <select id="selectClassStudent" onchange="loadStudents(this.value)"></select>
           <input type="text" id="studentName" placeholder="Nome Completo do Aluno">
           <input type="text" id="studentEnrollment" placeholder="Matrícula (Ex: 2026001)">
           <button class="btn btn-success" onclick="addStudent()"><i class="fa-solid fa-user-plus"></i> Cadastrar Aluno</button>
@@ -117,6 +117,31 @@
           <button class="btn btn-secondary" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Exportar para CSV</button>
         </div>
         <div id="reportTableContainer" class="mt-4"></div>
+      </div>
+    </section>
+
+    <!-- ABA 5: GESTÃO DE DADOS (NOVA ABA) -->
+    <section id="tab-gestao" class="tab-content">
+      <!-- Gestão de Turmas -->
+      <div class="card">
+        <h2><i class="fa-solid fa-chalkboard-user"></i> Gerenciar Turmas</h2>
+        <div id="managementClassesTable"></div>
+      </div>
+
+      <!-- Gestão de Alunos -->
+      <div class="card">
+        <h2><i class="fa-solid fa-user-graduate"></i> Gerenciar Alunos</h2>
+        <div class="form-row mb-3">
+          <label>Filtrar por Turma:</label>
+          <select id="filterClassManagement" onchange="loadManagementStudents(this.value)"></select>
+        </div>
+        <div id="managementStudentsTable"></div>
+      </div>
+
+      <!-- Gestão de Avaliações -->
+      <div class="card">
+        <h2><i class="fa-solid fa-file-pen"></i> Gerenciar Avaliações Cadastradas</h2>
+        <div id="managementExamsTable"></div>
       </div>
     </section>
   </main>

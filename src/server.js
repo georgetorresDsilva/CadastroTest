@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { generateAnswerSheet } from './generator.js';
-import { loadImageToMat, warpSheet, processAnswers, readQRCodeFromMat } from './omrEngine.js';
+import { loadImageToMat, warpSheet, processAnswers } from './omrEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,7 +15,7 @@ const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } });
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
-// Banco de dados em memória local (estruturado para uso direto)
+// Base de dados estruturada
 const db = {
   classes: [
     { id: 1, name: 'T-200 CPG', year: '2026' }
@@ -43,27 +43,38 @@ const db = {
   grades: []
 };
 
-// Rotas de Turmas e Alunos
+// ==========================================
+// ROTAS DE TURMAS
+// ==========================================
 app.get('/api/classes', (req, res) => res.json(db.classes));
 
 app.post('/api/classes', (req, res) => {
-  const nextId = db.classes.reduce((maxId, currentClass) => Math.max(maxId, currentClass.id), 0) + 1;
-  const newClass = { id: nextId, ...req.body };
+  const newClass = { id: Date.now(), ...req.body };
   db.classes.push(newClass);
   res.json(newClass);
 });
 
+app.put('/api/classes/:id', (req, res) => {
+  const classId = parseInt(req.params.id);
+  const index = db.classes.findIndex(c => c.id === classId);
+  if (index === -1) return res.status(404).json({ error: 'Turma não encontrada' });
+
+  db.classes[index] = { ...db.classes[index], ...req.body };
+  res.json(db.classes[index]);
+});
+
 app.delete('/api/classes/:id', (req, res) => {
   const classId = parseInt(req.params.id);
-  const classIndex = db.classes.findIndex(c => c.id === classId);
-  if (classIndex === -1) return res.status(404).json({ error: 'Turma não encontrada' });
-
-  db.classes.splice(classIndex, 1);
-  db.students = db.students.filter(student => student.classId !== classId);
-  db.exams = db.exams.filter(exam => parseInt(exam.classId) !== classId);
-
+  db.classes = db.classes.filter(c => c.id !== classId);
+  // Exclui em cascata alunos vinculados à turma
+  db.students = db.students.filter(s => s.classId !== classId);
   res.json({ success: true });
 });
+
+// ==========================================
+// ROTAS DE ALUNOS
+// ==========================================
+app.get('/api/students', (req, res) => res.json(db.students));
 
 app.get('/api/classes/:id/students', (req, res) => {
   const classId = parseInt(req.params.id);
@@ -72,23 +83,56 @@ app.get('/api/classes/:id/students', (req, res) => {
 
 app.post('/api/classes/:id/students', (req, res) => {
   const classId = parseInt(req.params.id);
-  const newStudent = { id: db.students.length + 1, classId, ...req.body };
+  const newStudent = { id: Date.now(), classId, ...req.body };
   db.students.push(newStudent);
   res.json(newStudent);
 });
 
-// Rotas de Avaliações
+app.put('/api/students/:id', (req, res) => {
+  const studentId = parseInt(req.params.id);
+  const index = db.students.findIndex(s => s.id === studentId);
+  if (index === -1) return res.status(404).json({ error: 'Aluno não encontrado' });
+
+  db.students[index] = { ...db.students[index], ...req.body };
+  res.json(db.students[index]);
+});
+
+app.delete('/api/students/:id', (req, res) => {
+  const studentId = parseInt(req.params.id);
+  db.students = db.students.filter(s => s.id !== studentId);
+  res.json({ success: true });
+});
+
+// ==========================================
+// ROTAS DE AVALIAÇÕES
+// ==========================================
 app.get('/api/exams', (req, res) => res.json(db.exams));
 
 app.post('/api/exams', (req, res) => {
   const targetClass = db.classes.find(c => c.id === parseInt(req.body.classId));
   const newExam = {
-    id: db.exams.length + 1,
+    id: Date.now(),
     className: targetClass ? targetClass.name : 'Turma Geral',
     ...req.body
   };
   db.exams.push(newExam);
   res.json(newExam);
+});
+
+app.put('/api/exams/:id', (req, res) => {
+  const examId = parseInt(req.params.id);
+  const index = db.exams.findIndex(e => e.id === examId);
+  if (index === -1) return res.status(404).json({ error: 'Avaliação não encontrada' });
+
+  db.exams[index] = { ...db.exams[index], ...req.body };
+  res.json(db.exams[index]);
+});
+
+app.delete('/api/exams/:id', (req, res) => {
+  const examId = parseInt(req.params.id);
+  db.exams = db.exams.filter(e => e.id !== examId);
+  db.grades = db.grades.filter(g => g.examId !== examId);
+  res.json({ success: true });
 });
 
 // Gerar PDF da avaliação
@@ -110,7 +154,9 @@ app.get('/api/exams/:id/pdf', async (req, res) => {
   res.download(filePath);
 });
 
-// Rota de Correção OMR
+// ==========================================
+// ROTA DE CORREÇÃO OMR
+// ==========================================
 app.post('/api/grading/scan', upload.single('sheet_image'), async (req, res) => {
   try {
     const examId = parseInt(req.body.examId);
@@ -146,16 +192,16 @@ app.post('/api/grading/scan', upload.single('sheet_image'), async (req, res) => 
 
     const score = (correctCount / exam.questionsCount) * 10;
 
-    // Salvar registro de nota
     db.grades.push({
+      id: Date.now(),
       examId: exam.id,
-      studentName: 'Aluno Teste',
+      studentName: 'Aluno Corrigido',
       enrollment: '2026001',
       model: exam.model,
       score,
       correctCount,
       totalQuestions: exam.questionsCount,
-      date: new Date().toISOString()
+      date: new Date().toLocaleDateString('pt-BR')
     });
 
     warped.delete();
