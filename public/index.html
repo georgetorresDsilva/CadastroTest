@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Avaliações & Correção </title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <header>
+    <div class="header-container">
+      <h1><i class="fa-solid fa-graduation-cap"></i> Minha Grade - Gestão Docente</h1>
+      <p>By: George Torres Portugal | Sistema de Correção OMR</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Abas de Navegação -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="showTab('tab-turmas')"><i class="fa-solid fa-users"></i> Turmas & Alunos</button>
+      <button class="tab-btn" onclick="showTab('tab-avaliacoes')"><i class="fa-solid fa-file-lines"></i> Criar Avaliação & Gabaritos</button>
+      <button class="tab-btn" onclick="showTab('tab-correcao')"><i class="fa-solid fa-camera"></i> Correção de Provas</button>
+      <button class="tab-btn" onclick="showTab('tab-relatorios')"><i class="fa-solid fa-file-excel"></i> Relatórios & Exportação</button>
+    </nav>
+
+    <!-- ABA 1: Turmas e Alunos -->
+    <section id="tab-turmas" class="tab-content active">
+      <div class="card">
+        <h2>Cadastrar Nova Turma</h2>
+        <div class="form-row">
+          <input type="text" id="className" placeholder="Ex: T-200 CPG">
+          <input type="text" id="classYear" placeholder="Ex: 2026 - Redes/Cibersegurança">
+          <button class="btn btn-primary" onclick="addClass()"><i class="fa-solid fa-plus"></i> Salvar Turma</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Adicionar Aluno à Turma</h2>
+        <div class="form-row">
+          <select id="selectClassStudent"></select>
+          <button class="btn btn-danger" onclick="deleteClass()"><i class="fa-solid fa-trash"></i> Excluir Turma</button>
+          <input type="text" id="studentName" placeholder="Nome Completo do Aluno">
+          <input type="text" id="studentEnrollment" placeholder="Matrícula (Ex: 2026001)">
+          <button class="btn btn-success" onclick="addStudent()"><i class="fa-solid fa-user-plus"></i> Cadastrar Aluno</button>
+        </div>
+        <div id="studentsListTable" class="mt-4"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: Avaliações e Gabarito Oficial -->
+    <section id="tab-avaliacoes" class="tab-content">
+      <div class="card">
+        <h2>Nova Avaliação</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Título da Avaliação:</label>
+            <input type="text" id="examTitle" placeholder="Ex: Avaliação Bimestral de Redes">
+          </div>
+          <div class="form-group">
+            <label>Turma:</label>
+            <select id="selectClassExam"></select>
+          </div>
+          <div class="form-group">
+            <label>Modelo do Caderno:</label>
+            <select id="examModel">
+              <option value="A">Modelo A</option>
+              <option value="B">Modelo B</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Quantidade de Questões:</label>
+            <input type="number" id="examQuestionsCount" value="20" min="5" max="50">
+          </div>
+        </div>
+
+        <h3 class="mt-4">Gabarito Oficial (Respostas Corretas):</h3>
+        <p class="text-muted">Selecione a alternativa correta de cada questão:</p>
+        <div id="answerKeyInputs" class="answer-key-grid"></div>
+
+        <div class="actions mt-4">
+          <button class="btn btn-primary" onclick="createExam()"><i class="fa-solid fa-floppy-disk"></i> Salvar Avaliação</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Avaliações Cadastradas</h2>
+        <div id="examsList"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: Correção OMR -->
+    <section id="tab-correcao" class="tab-content">
+      <div class="card">
+        <h2>Digitalizar e Corrigir Cartão-Resposta</h2>
+        <div class="form-group">
+          <label>Selecione a Avaliação para Correção:</label>
+          <select id="selectExamGrading"></select>
+        </div>
+        <div class="form-group mt-3">
+          <label>Foto da Folha de Resposta (JPG / PNG):</label>
+          <input type="file" id="sheetFile" accept="image/*">
+        </div>
+        <button class="btn btn-warning mt-3" onclick="scanSheet()"><i class="fa-solid fa-bolt"></i> Processar Correção</button>
+
+        <div id="scanResult" class="scan-result-card mt-4" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: Relatórios e Exportação -->
+    <section id="tab-relatorios" class="tab-content">
+      <div class="card">
+        <h2>Relatório Geral de Notas</h2>
+        <div class="form-row">
+          <select id="selectExamReport" onchange="loadExamReport()"></select>
+          <button class="btn btn-success" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Exportar para Excel (.xlsx)</button>
+          <button class="btn btn-secondary" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Exportar para CSV</button>
+        </div>
+        <div id="reportTableContainer" class="mt-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

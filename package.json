@@ -1,0 +1,25 @@
+{
+  "name": "meu-app",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js",
+    "generate": "node src/generator.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@techstark/opencv-js": "^5.0.0-release.1",
+    "canvas": "^3.2.3",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "jsqr": "^1.4.0",
+    "multer": "^2.2.0",
+    "pdfkit": "^0.20.1",
+    "qrcode": "^1.5.4"
+  }
+}
